@@ -20,7 +20,7 @@
 
 ## What's different in this fork
 
-### Unreleased
+### 0.7.2
 
 YouTube broke the ANDROID client that 0.7.1 led with: it now fails almost every track, and
 playback only survived because a later client in the list caught it.
