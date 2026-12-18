@@ -2,8 +2,8 @@
  * Copyright 2026 Arif Banai (arif-banai)
  *
  * Modified 2026: YouTube playback fixes - the remote signature cipher is now applied
- * independently of OAuth and is configurable, and the client list adds the ANDROID
- * client and is ordered by reliability.
+ * independently of OAuth and is configurable, and playback leads with the VISIONOS client
+ * (adopted from arif-banai/MusicBot v0.11.0).
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -39,8 +39,6 @@ import com.sedmelluq.discord.lavaplayer.source.twitch.TwitchStreamAudioSourceMan
 import com.sedmelluq.discord.lavaplayer.source.vimeo.VimeoAudioSourceManager;
 import dev.lavalink.youtube.YoutubeAudioSourceManager;
 import dev.lavalink.youtube.YoutubeSourceOptions;
-import dev.lavalink.youtube.clients.AndroidVrWithThumbnail;
-import dev.lavalink.youtube.clients.AndroidWithThumbnail;
 import dev.lavalink.youtube.clients.ClientOptions;
 import dev.lavalink.youtube.clients.MWebWithThumbnail;
 import dev.lavalink.youtube.clients.Tv;
@@ -288,54 +286,49 @@ public enum AudioSource
     }
 
     /**
-     * Builds the appropriate YouTube clients based on OAuth setting.
-     * 
-     * <p><b>Order matters.</b> Clients are tried in sequence, so the most reliable one goes
-     * first and the most restricted one goes last:
+     * Builds the YouTube clients. youtube-source tries them in order for playback, skipping
+     * clients with playback disabled; loading, search and playlists use the first client whose
+     * {@code canHandleRequest} is true.
+     *
      * <ul>
-     *   <li><b>AndroidWithThumbnail</b> - the workhorse. YouTube now answers most player
-     *       requests from the other anonymous clients with "This video requires login" or
-     *       "Sign in to confirm you're not a bot"; the Android client still streams them.</li>
-     *   <li><b>AndroidVrWithThumbnail</b> - second opinion when ANDROID is refused.</li>
-     *   <li><b>MWebWithThumbnail</b> - needs a working signature cipher, see
-     *       {@link #buildYoutubeOptions(BotConfig)}.</li>
-     *   <li><b>TvHtml5SimplyWithThumbnail</b> - frequently hits the bot check, so it sits late.</li>
-     *   <li><b>WebWithThumbnail</b> - last. YouTube increasingly returns SABR-only responses to
-     *       WEB, which carry no downloadable format ("No supported audio streams available,
-     *       available types:" with an empty list), so it is the least likely to succeed.</li>
+     *   <li><b>VisionOsClient</b> - playback only, tried first: its stream URLs need no PO token,
+     *       no {@code n} challenge and no signature cipher.</li>
+     *   <li><b>AndroidVrClient</b> - metadata, search and playlists only. Its playback is refused
+     *       with 403 without a PO token.</li>
+     *   <li><b>MWebWithThumbnail</b> - loading, and the first playback fallback. Needs a working
+     *       signature cipher, see {@link #buildYoutubeOptions(BotConfig)}.</li>
+     *   <li><b>WebWithThumbnail</b>, <b>TvHtml5SimplyWithThumbnail</b> - late fallbacks. WEB
+     *       usually gets SABR-only responses with no downloadable format, and TVHTML5_SIMPLY
+     *       usually hits "Sign in to confirm you're not a bot".</li>
+     *   <li><b>Tv</b> - OAuth playback (OAuth mode only). It is the sole client for which
+     *       {@code supportsOAuth()} is true, so the only one the refresh token is attached to.</li>
      * </ul>
      *
-     * <p>With OAuth enabled the first three clients load metadata only and playback is driven by
-     * {@code Tv}, the sole client for which {@code supportsOAuth()} is true - it is the only one
-     * the refresh token is ever attached to. ANDROID is kept at the end as an anonymous playback
-     * fallback: it carries no token, so it costs nothing in account exposure but keeps audio
-     * flowing when the TV client is refused.
+     * <p>ANDROID is deliberately absent: youtube-source logs "ANDROID is broken with no known
+     * fix", and in testing it failed to play almost every track.
      */
     private static Client[] buildYoutubeClients(boolean useOauth)
     {
+        ClientOptions metadataOnly = new ClientOptions();
+        metadataOnly.setPlayback(false);
+
         if (useOauth)
         {
-            // Clients configured for metadata loading only (no playback/streaming)
-            // This handles direct URLs without embedded player restrictions
-            ClientOptions metadataOnly = new ClientOptions();
-            metadataOnly.setPlayback(false);
-
             return new Client[] {
-                new AndroidVrWithThumbnail(metadataOnly), // metadata loading (non-embedded, non-OAuth)
-                new MWebWithThumbnail(metadataOnly),      // metadata loading (non-embedded, non-OAuth)
-                new WebWithThumbnail(metadataOnly),       // metadata loading (non-embedded, non-OAuth)
-                new Tv(),                                 // OAuth-authenticated playback
-                new TvHtml5SimplyWithThumbnail(),
-                new AndroidWithThumbnail()                // anonymous playback fallback, no token
+                new VisionOsClient(),
+                new AndroidVrClient(metadataOnly),
+                new MWebWithThumbnail(),
+                new WebWithThumbnail(),
+                new Tv(),
+                new TvHtml5SimplyWithThumbnail()
             };
         }
-        // Clients are required even without OAuth to properly handle YouTube URLs
         return new Client[] {
-            new AndroidWithThumbnail(),
-            new AndroidVrWithThumbnail(),
+            new VisionOsClient(),
+            new AndroidVrClient(metadataOnly),
             new MWebWithThumbnail(),
-            new TvHtml5SimplyWithThumbnail(),
-            new WebWithThumbnail()
+            new WebWithThumbnail(),
+            new TvHtml5SimplyWithThumbnail()
         };
     }
 

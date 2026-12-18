@@ -20,6 +20,19 @@
 
 ## What's different in this fork
 
+### Unreleased
+
+YouTube broke the ANDROID client that 0.7.1 led with: it now fails almost every track, and
+playback only survived because a later client in the list caught it.
+
+- **Playback now leads with the VISIONOS client**, as upstream v0.11.0 does. Its stream URLs need
+  no PO token, no `n` challenge and no signature cipher. ANDROID_VR stays for metadata, search and
+  playlists only, and ANDROID is gone.
+- **youtube-source moved to the 2026-11-13 snapshot** (`e41dd95f`), the one upstream v0.11.0 uses.
+
+Measured on six tracks, reading 150 s of audio from each: VISIONOS alone played 6/6 on its own,
+ANDROID 1/6, ANDROID_VR at most 1/6.
+
 ### 0.7.1
 
 YouTube changed how it serves streams, which broke playback for everyone on the upstream

@@ -234,25 +234,20 @@ class AudioSourceOAuthTest {
             assertNotNull(oauthClients, "Should return clients for OAuth mode");
             assertEquals(6, oauthClients.length, "OAuth mode should use 6 clients");
 
-            // Verify client types
-            assertEquals("AndroidVrWithThumbnail", oauthClients[0].getClass().getSimpleName(),
-                "First OAuth client should be <AndroidVrWithThumbnail>");
-            assertEquals("MWebWithThumbnail", oauthClients[1].getClass().getSimpleName(),
-                "Second OAuth client should be <MWebWithThumbnail>");
-            assertEquals("WebWithThumbnail", oauthClients[2].getClass().getSimpleName(),
-                "Third OAuth client should be <WebWithThumbnail>");
-            assertEquals("Tv", oauthClients[3].getClass().getSimpleName(),
-                "Fourth OAuth client should be Tv");
-            assertEquals("TvHtml5SimplyWithThumbnail", oauthClients[4].getClass().getSimpleName(),
-                "Fifth OAuth client should be TvHtml5SimplyWithThumbnail");
-            assertEquals("AndroidWithThumbnail", oauthClients[5].getClass().getSimpleName(),
-                "Sixth OAuth client should be AndroidWithThumbnail, the anonymous playback fallback");
-            // Verify first 3 clients have playback disabled (metadataOnly)
-            for (int i = 0; i < 3; i++) {
-                Client client = (Client) oauthClients[i];
-                assertFalse(client.getOptions().getPlayback(), 
-                    String.format("OAuth client %d (%s) should have playback disabled", 
-                        i, client.getClass().getSimpleName()));
+            // VISIONOS plays; ANDROID_VR only loads; Tv carries the OAuth token
+            String[] expected = {"VisionOsClient", "AndroidVrClient", "MWebWithThumbnail",
+                "WebWithThumbnail", "Tv", "TvHtml5SimplyWithThumbnail"};
+            for (int i = 0; i < expected.length; i++) {
+                assertEquals(expected[i], oauthClients[i].getClass().getSimpleName(),
+                    "OAuth client " + i + " should be " + expected[i]);
+            }
+            assertFalse(((Client) oauthClients[1]).getOptions().getPlayback(),
+                "AndroidVrClient must have playback disabled - YouTube answers its streams with 403");
+            for (int i = 0; i < oauthClients.length; i++) {
+                if (i != 1) {
+                    assertTrue(((Client) oauthClients[i]).getOptions().getPlayback(),
+                        "OAuth client " + i + " should keep playback enabled");
+                }
             }
         }
 
@@ -266,19 +261,16 @@ class AudioSourceOAuthTest {
             assertNotNull(nonOauthClients, "Should return clients for non-OAuth mode");
             assertEquals(5, nonOauthClients.length, "Non-OAuth mode should use 5 clients");
 
-            // Order is load-bearing: the first client that can serve a request wins, so the
-            // most reliable one leads and the SABR-prone WEB client trails.
-            assertEquals("AndroidWithThumbnail", nonOauthClients[0].getClass().getSimpleName(),
-                "ANDROID must lead - it is the only client YouTube still reliably streams to "
-              + "anonymously; the others return 'requires login' / 'not a bot'");
-            assertEquals("AndroidVrWithThumbnail", nonOauthClients[1].getClass().getSimpleName(),
-                "Second non-OAuth client should be <AndroidVrWithThumbnail>");
-            assertEquals("MWebWithThumbnail", nonOauthClients[2].getClass().getSimpleName(),
-                "Third non-OAuth client should be <MWebWithThumbnail>");
-            assertEquals("TvHtml5SimplyWithThumbnail", nonOauthClients[3].getClass().getSimpleName(),
-                "Fourth non-OAuth client should be <TvHtml5SimplyWithThumbnail>");
-            assertEquals("WebWithThumbnail", nonOauthClients[4].getClass().getSimpleName(),
-                "WEB must trail - SABR-only responses make it the least likely to yield a format");
+            // Order is load-bearing: playback tries clients in sequence, and VISIONOS is the
+            // only one whose stream URLs YouTube serves without a PO token.
+            String[] expected = {"VisionOsClient", "AndroidVrClient", "MWebWithThumbnail",
+                "WebWithThumbnail", "TvHtml5SimplyWithThumbnail"};
+            for (int i = 0; i < expected.length; i++) {
+                assertEquals(expected[i], nonOauthClients[i].getClass().getSimpleName(),
+                    "Non-OAuth client " + i + " should be " + expected[i]);
+            }
+            assertFalse(((Client) nonOauthClients[1]).getOptions().getPlayback(),
+                "AndroidVrClient must have playback disabled - YouTube answers its streams with 403");
         }
 
         @Test

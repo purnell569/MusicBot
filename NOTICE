@@ -22,7 +22,9 @@ Modified files carry a notice describing what changed, as required by section
 
   - Apply the YouTube remote signature cipher independently of OAuth, and make
     the cipher server configurable.
-  - Add the ANDROID client and order the YouTube client list by reliability.
+  - Lead YouTube playback with the VISIONOS client and drop the broken ANDROID
+    client. VisionOsClient and AndroidVrClient are taken unchanged from
+    arif-banai/MusicBot v0.11.0.
   - Detect YouTube sign-in failures across the whole exception graph so the
     operator gets an actionable message instead of a bare stack trace.
   - Track youtube-source at a commit that post-dates the 1.18.2 release, which

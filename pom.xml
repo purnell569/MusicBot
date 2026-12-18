@@ -595,10 +595,13 @@
         <jdave.version>0.1.7</jdave.version>
         <udpqueue.version>0.2.12</udpqueue.version>
         <lavaplayer.version>2.2.7</lavaplayer.version>
-        <!-- Pinned to the current youtube-source main HEAD. 1.18.2 predates the fixes for
-             the TV client User-Agent ("The page needs to be reloaded") and for formats
-             that omit contentLength; no 1.18.3 has been released yet. -->
-        <youtube-source.version>f45bbb7aebfcbc1c553769e04af6cd43afa8b7c3-SNAPSHOT</youtube-source.version>
+        <!-- Pinned to a youtube-source main-branch snapshot (e41dd95f, 2026-11-13), the same
+             one arif-banai/MusicBot v0.11.0 ships. 1.18.2 predates the fixes for the TV
+             client User-Agent and for formats that omit contentLength; no 1.18.3 has been
+             released yet. Later snapshots were not taken: 7e11ffa8 rewrites the ANDROID_VR
+             identity that AndroidVrClient overrides, and the 2.0.0 OAuth refactor after it
+             was still being fixed up. -->
+        <youtube-source.version>e41dd95f8bd134b51e75080fb28cc805fecb431a-SNAPSHOT</youtube-source.version>
         <logback.version>1.5.25</logback.version>
         <typesafe-config.version>1.4.3</typesafe-config.version>
         <jsoup.version>1.22.1</jsoup.version>
